@@ -1,26 +1,15 @@
 {
   "mcpServers": {
     "perigram": {
-      "url": "${PERIGRAM_MCP_URL}",
+      "url": "https://perigram.co/api/mcp?tools=compact",
       "headers": {
-        "Authorization": "Bearer ${PERIGRAM_API_TOKEN}",
-        "X-Perigram-Scope": "${PERIGRAM_SCOPE}"
+        "Authorization": "Bearer ${PERIGRAM_API_TOKEN}"
       },
       "variables": [
-        {
-          "name": "PERIGRAM_MCP_URL",
-          "title": "Perigram MCP Endpoint URL",
-          "description": "Full /api/mcp URL of your Perigram deployment (e.g. https://app.perigram.io/api/mcp?tools=compact or http://localhost:3001/api/mcp?tools=compact)."
-        },
         {
           "name": "PERIGRAM_API_TOKEN",
           "title": "Perigram Personal Access Token",
           "description": "Personal Access Token (pg_...) created in Perigram Profile Settings → External Agents (MCP)."
-        },
-        {
-          "name": "PERIGRAM_SCOPE",
-          "title": "Workspace Scope",
-          "description": "Target workspace scope: org:<organization-username> for a Team organization, or personal for your Personal workspace."
         }
       ]
     }
