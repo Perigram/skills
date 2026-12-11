@@ -1,0 +1,18 @@
+{
+  "name": "perigram",
+  "displayName": "Perigram",
+  "version": "1.0.0",
+  "description": "Operate Perigram workspaces, typed CTS classes and records, role-distributed process workflows, procedural graphs, and plugins from Antigravity over Streamable HTTP MCP.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Inspect my Perigram workspace classes, pages, and pending proposals",
+    "Design and simulate a role-distributed workflow in Perigram",
+    "Build and preview a parameterized procedural graph in Perigram"
+  ],
+  "author": {
+    "name": "Perigram",
+    "url": "https://github.com/Perigram/skills"
+  },
+  "homepage": "https://github.com/Perigram/skills",
+  "repository": "https://github.com/Perigram/skills"
+}
