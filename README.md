@@ -93,6 +93,7 @@ agy plugin list
 | [`perigram-processes`](./skills/perigram-processes/SKILL.md) | Designing or updating role-distributed workflows, running in-memory role/guard/event simulations, resolving status migration gates, and activating definitions. | *"Design a purchase-order approval workflow across Requester and Finance roles and simulate it before activating"* |
 | [`perigram-graphs`](./skills/perigram-graphs/SKILL.md) | Reusing catalog graphs, discovering node operations, authoring parameterized `perigram.graph` documents with typed `entityRef` inputs, patching revisions, and previewing outputs. | *"Build and preview a parameterized procedural graph that summarizes open work orders by priority"* |
 | [`perigram-plugins`](./skills/perigram-plugins/SKILL.md) | Installing/configuring marketplace plugins, publishing sandboxed organization-local plugins, or authoring `@perigram/plugin-sdk` packages and `surfaceContract: 5` UI surfaces. | *"Publish a local Perigram plugin with a pure pricing calculator node and an agent tool"* |
+| [`perigram-wiki-curator`](./skills/perigram-wiki-curator/SKILL.md) | Triaging raw inbox items (notes, links, transcripts, files, messages) into typed CTS wiki classes with provenance links, change proposals, and periodic lint audits. | *"Process all unprocessed inbox items into our wiki and flag any contradictions for review"* |
 
 ---
 
