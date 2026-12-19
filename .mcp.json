@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "perigram": {
+      "type": "http",
+      "url": "https://perigram.co/api/mcp?tools=compact",
+      "bearer_token_env_var": "PERIGRAM_API_TOKEN"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "perigram",
+  "version": "1.0.0",
+  "description": "Operate Perigram workspaces, typed CTS classes and records, role-distributed process workflows, procedural graphs, and plugins over Streamable HTTP MCP.",
+  "author": {
+    "name": "Perigram",
+    "url": "https://github.com/Perigram/skills"
+  },
+  "homepage": "https://github.com/Perigram/skills",
+  "repository": "https://github.com/Perigram/skills",
+  "license": "MIT",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json"
+}

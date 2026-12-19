@@ -32,16 +32,30 @@ Connecting Antigravity to Perigram exposes your active workspace over `https://p
 agy plugin install https://github.com/Perigram/skills
 ```
 
-### Option 2 — Self-Hosted Perigram or Pre-Filled Workspace Bundle
+### Option 2 — Install via Codex CLI
+
+```bash
+export PERIGRAM_API_TOKEN="pg_..."
+codex plugin marketplace add Perigram/skills
+codex plugin add perigram@perigram
+```
+
+### Option 3 — Self-Hosted Perigram or Pre-Filled Workspace Bundle
 
 In any Perigram deployment (cloud or self-hosted), open **Profile Settings → External Agents (MCP)**:
 
 1. Select your **Workspace** and **Compact tool profile** (`?tools=compact`, recommended).
 2. Create a Personal Access Token (optional — if created right before downloading, the token is embedded directly in browser memory).
-3. Click **Download Antigravity plugin** to save `perigram-antigravity-plugin.zip`, then extract it into `~/.gemini/config/plugins/`:
+3. Click **Download Antigravity plugin** (`perigram-antigravity-plugin.zip`) or **Download Codex plugin** (`perigram-codex-plugin.zip`):
 
 ```bash
+# Antigravity
 unzip ~/Downloads/perigram-antigravity-plugin.zip -d ~/.gemini/config/plugins/
+
+# Codex
+unzip ~/Downloads/perigram-codex-plugin.zip -d ~/.codex/marketplaces/
+codex plugin marketplace add ~/.codex/marketplaces/perigram
+codex plugin add perigram@perigram
 ```
 
 ---
