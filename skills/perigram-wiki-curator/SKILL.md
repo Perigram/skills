@@ -1,6 +1,6 @@
 ---
 name: perigram-wiki-curator
-description: Process raw inbox items (notes, links, transcripts, files, messages) into a structured, interlinked Perigram wiki with explicit CTS ontology, provenance links, change proposals, and periodic lint audits.
+description: Process raw inbox items (notes, links, transcripts, files, messages) into a structured, interlinked Perigram wiki using typed CTS classes, real ref links, provenance, change proposals, and periodic lint audits.
 ---
 
 # Perigram Wiki Curator (Inbox to Wiki)
@@ -11,57 +11,63 @@ Use this workflow when triaging an inbox into a compounding Perigram knowledge b
 
 Map the LLM-Wiki pattern onto native Perigram primitives:
 
-1. **Inbox / Raw Sources** — Immutable source records (e.g., `Source` or `Inbox Item` class with raw text, URL, or attached file, capture timestamp, and lifecycle state `unprocessed` → `processed` | `needs_review` | `archived`), or an `Inbox` page whose blocks await triage. Preserve the raw source verbatim.
-2. **Compiled Ontology & Wiki** — Typed CTS classes (`Entity`, `Concept`, `Decision`, `Organization`, `Person`, `Project`, etc., reusing whatever classes the workspace already declares) linked via typed `ref` fields and `edges.children` / `edges.relations`, paired with workspace pages (`Wiki Index`, topic synthesis pages, and an append-only `Wiki Log` page) embedding live records via `embedReference` and `embedView`.
-3. **Schema & Governance** — The live class declarations (`list_types`) plus an optional `Wiki Schema` page recording naming conventions, alias rules, allowed relation types, and review thresholds. Stage ambiguous, destructive, or high-volume edits through `create_proposal` for human sign-off.
+1. **Inbox / Raw Sources** — Immutable source records (e.g., `Source` class with lifecycle `inbox` → `triaged` | `needs_review` | `archived`), linked by typed fields:
+   - `ref` (`accepts: ["page"]`) for internal Perigram pages — store real page references, not plain-text page titles.
+   - `url` / `string` only for external URLs or raw external citations.
+   - `blob` for attached source files.
+   - Preserve raw source content verbatim.
+2. **Compiled Ontology & Wiki** — Separate real-world domain entities from abstract concepts:
+   - Reuse existing workspace classes (`Client`, `Project`, `Supplier`, `City`, `Product`, etc.) instead of duplicating them.
+   - Declare a dedicated normalized CTS class for any recurring real-world entity type (e.g., building complex, regulation, partner) with typed fields (`ref`, `enum`, `instant`, `quantity`, `money`) and provenance `ref` links back to `Source`.
+   - Keep concept/wiki-term classes strictly for abstract concepts, terms, and procedures — never use catch-all categories (like `Objects` or `Entities`) inside a concept class.
+   - Pair classes with workspace pages (`Wiki Index`, synthesis pages, append-only `Wiki Log`) embedding live records via `embedReference` and `embedView`.
+3. **Schema & Governance** — Live class declarations (`list_types`) plus an optional `Wiki Schema` page documenting conventions, alias rules, and review thresholds. Stage ambiguous, destructive, or batch edits through `create_proposal` for human sign-off.
 
-## 1. Survey & Bootstrap Ontology
+## 1. Survey & Propose Ontology (Before Creating Anything)
 
-1. Call `list_types` and `list_pages` (`{ health: true }` when auditing) to inspect existing classes, relations, state vocabularies, and pages.
+1. Read **all** existing classes without truncation (`list_types`, falling back to `run_workspace_script` if output truncates) and call `list_pages({ health: true })`.
 2. Reuse existing workspace classes and pages. Address every class, field, state, relation, view, and page by its human display name.
-3. If the workspace has no source/wiki structure yet, propose or declare the smallest normalized set via `upsert_class` (`organizations:admin`):
-   - `Source` (`item`): `name` (identifier), `sourceType` (`enum`: note, article, transcript, message, file, meeting), `origin` (`string`), `capturedAt` (`instant`), `rawText` / attachment (`blob`), `summary` (`string`), `stateMachine` (`inbox` → `triaged` → `archived`, plus `needs_review`).
-   - Core knowledge classes (e.g., `Concept`, `Entity`, `Decision`) each with `name` (identifier), optional `aliases` (`list` of `string`), `summary` (`string`), and typed `ref` links to `Source` records (`sources`, `multiple: true`) and peer classes (`related`).
-   - Lookup classes instead of duplicated free-text or growing enums whenever a dimension is shared across multiple classes.
-4. Create `Wiki Index` (overview page with `embedView` blocks for key classes and links to hub pages) and `Wiki Log` (append-only changelog page) via `create_page` if absent.
+3. Propose the exact class list, typed fields (using `ref` for every internal class/page link), state transitions, and sidebar placement (`parentId`) **before** calling `upsert_class` or ingesting records.
+4. Keep the set minimal and normalized:
+   - `Source` (`item`): `name` (identifier), `type` (`enum`), `page` (`ref`, `accepts: ["page"]`), `url` (`string` for external links), `capturedAt` (`instant`), `rawText` (`string`), `attachment` (`blob`), `summary` (`string`), `stateMachine` (`inbox` → `triaged` | `needs_review` | `archived`).
+   - Abstract concept class (concepts, terms, and procedures only): `name` (identifier), `aliases` (`list` of `string`), `summary` (`string`), `sources` (`ref`, `accepts: ["Source"]`, `multiple: true`), and self-relation `related`.
+   - Separate typed classes for distinct real-world entities (with typed `ref` links to existing lookup classes such as `City`, `Supplier`, or `Source`).
+5. Address any `warnings[]` returned by `upsert_class` (such as `SCHEMA_STRING_MATCHES_EXISTING_CLASS`, `SCHEMA_DUPLICATE_STATUS_FIELD`, or `SCHEMA_PLAIN_NUMBER_QUANTITY_OR_MONEY`) before ingesting records.
+6. Create `Wiki Index`, `Wiki Schema`, and `Wiki Log` via `create_page`, and nest wiki class-bound pages cleanly under the `Wiki Index` section page via `update_page({ parentId })` so the sidebar stays organized.
 
 ## 2. Ingest Inbox Items
 
 Process unprocessed items in small, verifiable batches (`run_workspace_script` when handling more than three items):
 
-1. **Read unprocessed items** via `list_instances` (filtered to the inbox/unprocessed state), `get_instance` (including overlay prose), `read_record_comments`, or `get_page` for an inbox page.
-2. **Extract structured facts**:
-   - Concise summary (1–3 sentences)
-   - Referenced entities, concepts, people, projects, and decisions
-   - Open questions, action items, and any claim that contradicts existing wiki knowledge
+1. **Read unprocessed items** via `list_instances` (filtered to the inbox state), `get_instance`, `read_record_comments`, or `get_page` (using the typed `ref` link).
+2. **Classify each extracted item correctly**:
+   - Concrete entity → existing domain class or its own typed entity class.
+   - Concept, term, or procedure → concept class.
+   - Binding rule or policy → decision class.
+   - Contradiction or missing verification → flag explicitly, do not silently overwrite.
 3. **Deduplicate & converge before creating**:
-   - Call `list_instances` / `search_instances` against target classes and match case-insensitively on `name` and `aliases` (including typos and word forms).
-   - Update or link existing records; create a new record only when genuinely absent.
-   - Keep record `name` canonical and focused on the entity itself; store metadata (dates, owners, categories, sources) in typed fields.
+   - Run `search_instances` (scoped with `types`) and `plugin__ai__retrieve_knowledge` (when workspace embeddings are configured) to catch paraphrases and inflected forms.
+   - Match case-insensitively on `name` and `aliases`; update or link existing records rather than duplicating.
+   - Keep `name` canonical and concise; put dates, cities, addresses, statuses, and sources in typed fields.
 4. **Preserve provenance & link graph**:
-   - Attach every derived fact or updated entity/concept back to its `Source` record via `link_instance_relation` or `sources` `ref` field.
-   - Update related synthesis pages via `update_page` (`appendMarkdown` or `embedReference` / `embedView`), preserving existing prose and noting contradictions explicitly rather than silently overwriting prior facts.
+   - Attach every derived entity, concept, or decision back to its `Source` record via typed `ref` (`sources`) or `link_instance_relation`.
+   - Update synthesis pages via `update_page` (`appendMarkdown`, `embedReference`, `embedView`).
 5. **Triage & stage safely**:
-   - For high-confidence, additive updates: apply with `create_instance` / `upsert_instance` / `update_instance` / `link_instance_relation`, then call `transition_instance` to move the `Source` record to `triaged` / `processed`.
-   - For ambiguous merges, contradictions, schema changes, or batch updates requiring sign-off: stage with `create_proposal`, leave the source in `needs_review`, and add a short `post_record_comment` explaining what needs human confirmation.
-6. **Append changelog entry**: update `Wiki Log` via `update_page` (`appendMarkdown`) with date/timestamp, processed source titles, created/updated records and pages, flagged contradictions, and queued proposals.
+   - High-confidence additive updates: apply and transition `Source` to `triaged`.
+   - Ambiguous merges, contradictions, schema changes, or batch updates: stage via `create_proposal`, transition `Source` to `needs_review`, and add a short `post_record_comment`.
+6. **Append changelog entry**: update `Wiki Log` via `update_page({ appendMarkdown })` with date, processed sources, created/updated records, flagged contradictions, and queued proposals.
 
 ## 3. Query from the Compiled Wiki
 
-1. Start from `Wiki Index` (`get_page`) and targeted `search_instances` / `list_instances` queries against compiled wiki classes.
-2. Follow `ref` links and `embedReference` targets to gather connected context before opening raw `Source` records.
-3. Cite exact wiki page titles and `Source` record titles in the answer, and flag gaps where no compiled source supports a claim.
+1. Start from `Wiki Index` (`get_page`), `search_instances`, and `plugin__ai__retrieve_knowledge` (when configured).
+2. Follow typed `ref` links and `embedReference` targets before opening raw `Source` records.
+3. Cite exact wiki page titles and `Source` record titles, and note gaps where no source supports a claim.
 
 ## 4. Lint & Maintain Wiki Health
 
-Run periodically (or on request) with `readOnly: true` first in `run_workspace_script`:
+Run periodically with `readOnly: true` first in `run_workspace_script`:
 
-1. Call `list_pages({ health: true })` to detect stale `view` or `reference` embeds (`staleEmbeds`).
-2. Inspect wiki classes for:
-   - **Duplicates**: near-identical titles or overlapping `aliases`
-   - **Orphans**: records with zero incoming/outgoing links and pages unlinked from `Wiki Index`
-   - **Missing provenance**: knowledge records lacking any linked `Source`
-   - **Contradictions**: conflicting facts recorded across linked sources
-   - **Stuck inbox items**: `Source` records left in `inbox` or `needs_review`
+1. Call `list_pages({ health: true })` to detect stale embeds (`staleEmbeds`).
+2. Audit wiki classes for duplicates, misplaced real-world entities inside concept classes, plain-text references that match existing classes, orphans, missing `Source` provenance, contradictions, and stuck `inbox` / `needs_review` items.
 3. Check `list_proposals` for pending reviews.
-4. Report a concise health summary; stage merges, archive transitions, and cleanup edits through `create_proposal` rather than deleting records silently.
+4. Report a concise summary; stage cleanup edits through `create_proposal`.
